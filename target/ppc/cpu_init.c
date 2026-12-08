@@ -7283,6 +7283,14 @@ static void ppc_cpu_reset_hold(Object *obj, ResetType type)
 #if !defined(CONFIG_USER_ONLY)
     env->nip = env->hreset_vector | env->excp_prefix;
 
+    /*
+     * The BATs live outside env->spr, so the SPR reset loop below misses
+     * them. Firmware that doesn't invalidate every BAT (OpenBIOS) would
+     * otherwise inherit the previous guest's block mappings.
+     */
+    memset(env->IBAT, 0, sizeof(env->IBAT));
+    memset(env->DBAT, 0, sizeof(env->DBAT));
+
     if (tcg_enabled()) {
         cpu_breakpoint_remove_all(cs, BP_CPU);
         cpu_watchpoint_remove_all(cs, BP_CPU);

@@ -530,7 +530,18 @@ static void do_rfi(CPUPPCState *env, target_ulong nip, target_ulong msr)
 
 void helper_rfi(CPUPPCState *env)
 {
-    do_rfi(env, env->spr[SPR_SRR0], env->spr[SPR_SRR1] & 0xfffffffful);
+    target_ulong msr = env->spr[SPR_SRR1] & 0xfffffffful;
+
+    if (env->excp_model == POWERPC_EXCP_6xx ||
+        env->excp_model == POWERPC_EXCP_7xx ||
+        env->excp_model == POWERPC_EXCP_74xx) {
+        /*
+         * In the 32-bit PowerPC PEM, rfi loads bits 0, 5-9 and 16-31 from
+         * SRR1; bits 1-4 and 10-15 (notably MSR[ILE]) are preserved.
+         */
+        msr = (msr & ~0x783f0000ul) | (env->msr & 0x783f0000ul);
+    }
+    do_rfi(env, env->spr[SPR_SRR0], msr);
 }
 
 #ifdef TARGET_PPC64

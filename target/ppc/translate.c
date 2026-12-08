@@ -2653,6 +2653,30 @@ static void gen_ld_tl(DisasContext *ctx, TCGv val, TCGv addr, TCGArg idx,
     }
 }
 
+static void gen_ld_i32(DisasContext *ctx, TCGv_i32 val, TCGv addr, TCGArg idx,
+                       MemOp memop)
+{
+    if (!need_addrswizzle_le(ctx)) {
+        tcg_gen_qemu_ld_i32(val, addr, idx, memop);
+    } else {
+        TCGv taddr = tcg_temp_new();
+        gen_addr_swizzle_le(taddr, addr, memop);
+        tcg_gen_qemu_ld_i32(val, taddr, idx, memop);
+    }
+}
+
+static void gen_ld_i64(DisasContext *ctx, TCGv_i64 val, TCGv addr, TCGArg idx,
+                       MemOp memop)
+{
+    if (!need_addrswizzle_le(ctx)) {
+        tcg_gen_qemu_ld_i64(val, addr, idx, memop);
+    } else {
+        TCGv taddr = tcg_temp_new();
+        gen_addr_swizzle_le(taddr, addr, memop);
+        tcg_gen_qemu_ld_i64(val, taddr, idx, memop);
+    }
+}
+
 #define GEN_QEMU_LOAD_TL(ldop, op)                                      \
 static void glue(gen_qemu_, ldop)(DisasContext *ctx,                    \
                                   TCGv val,                             \
@@ -2675,7 +2699,7 @@ static void glue(gen_qemu_, glue(ldop, _i64))(DisasContext *ctx,    \
                                              TCGv_i64 val,          \
                                              TCGv addr)             \
 {                                                                   \
-    tcg_gen_qemu_ld_i64(val, addr, ctx->mem_idx, op);               \
+    gen_ld_i64(ctx, val, addr, ctx->mem_idx, op);                   \
 }
 
 GEN_QEMU_LOAD_64(ld8u,  DEF_MEMOP(MO_UB))
@@ -2697,6 +2721,30 @@ static void gen_st_tl(DisasContext *ctx, TCGv val, TCGv addr, TCGArg idx,
         TCGv taddr = tcg_temp_new();
         gen_addr_swizzle_le(taddr, addr, memop);
         tcg_gen_qemu_st_tl(val, taddr, idx, memop);
+    }
+}
+
+static void gen_st_i32(DisasContext *ctx, TCGv_i32 val, TCGv addr, TCGArg idx,
+                       MemOp memop)
+{
+    if (!need_addrswizzle_le(ctx)) {
+        tcg_gen_qemu_st_i32(val, addr, idx, memop);
+    } else {
+        TCGv taddr = tcg_temp_new();
+        gen_addr_swizzle_le(taddr, addr, memop);
+        tcg_gen_qemu_st_i32(val, taddr, idx, memop);
+    }
+}
+
+static void gen_st_i64(DisasContext *ctx, TCGv_i64 val, TCGv addr, TCGArg idx,
+                       MemOp memop)
+{
+    if (!need_addrswizzle_le(ctx)) {
+        tcg_gen_qemu_st_i64(val, addr, idx, memop);
+    } else {
+        TCGv taddr = tcg_temp_new();
+        gen_addr_swizzle_le(taddr, addr, memop);
+        tcg_gen_qemu_st_i64(val, taddr, idx, memop);
     }
 }
 
@@ -2722,7 +2770,7 @@ static void glue(gen_qemu_, glue(stop, _i64))(DisasContext *ctx,  \
                                               TCGv_i64 val,       \
                                               TCGv addr)          \
 {                                                                 \
-    tcg_gen_qemu_st_i64(val, addr, ctx->mem_idx, op);             \
+    gen_st_i64(ctx, val, addr, ctx->mem_idx, op);                 \
 }
 
 GEN_QEMU_STORE_64(st8,  DEF_MEMOP(MO_UB))
